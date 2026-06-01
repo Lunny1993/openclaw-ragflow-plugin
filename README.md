@@ -1,6 +1,8 @@
-# RAGFlow Knowledge Base Plugin for OpenClaw
+# openclaw-ragflow-plugin
 
 Connect OpenClaw to [RAGFlow](https://ragflow.io) knowledge bases for intelligent document retrieval and Q&A.
+
+> Forked from [redredrrred/openclaw-ragflow](https://github.com/redredrrred/openclaw-ragflow) with bug fixes and improvements.
 
 ## Features
 
@@ -20,23 +22,31 @@ Connect OpenClaw to [RAGFlow](https://ragflow.io) knowledge bases for intelligen
 3. Copy your API Key
 4. Note your RAGFlow server URL (e.g., `http://localhost:80`)
 
-### 2. Configure the Plugin
+### 2. Install the Plugin
+
+```bash
+npm install -g openclaw-ragflow-plugin
+```
+
+Or download from GitHub and install locally.
+
+### 3. Configure the Plugin
 
 Add to your `~/.openclaw/openclaw.json`:
 
 ```json
 {
   "plugins": {
-    "allow": ["ragflow-knowledge"],
+    "allow": ["openclaw-ragflow-plugin"],
     "entries": {
-      "ragflow-knowledge": {
+      "openclaw-ragflow-plugin": {
         "enabled": true,
         "config": {
           "apiUrl": "http://localhost:80",
           "apiKey": "${RAGFLOW_API_KEY}",
-          "datasetIds": ["dataset-123"],
+          "datasetIds": [],
           "autoInject": true,
-          "similarityThreshold": 0.2,
+          "similarityThreshold": 0.1,
           "topK": 5,
           "maxInjectChars": 2000
         }
@@ -52,13 +62,13 @@ Add to your `~/.openclaw/openclaw.json`:
 |--------|------|----------|---------|-------------|
 | `apiUrl` | string | ✅ Yes | - | RAGFlow server URL |
 | `apiKey` | string | ✅ Yes | - | RAGFlow API key |
-| `datasetIds` | array | No | `null` (search all) | Specific dataset IDs to search |
+| `datasetIds` | array | No | `[]` (search all) | Specific dataset IDs to search |
 | `autoInject` | boolean | No | `true` | Auto-inject relevant knowledge into conversations |
-| `similarityThreshold` | number | No | API default | Minimum similarity score (0-1) |
-| `topK` | number | No | API default | Maximum chunks to retrieve |
+| `similarityThreshold` | number | No | `0.1` | Minimum similarity score (0-1) |
+| `topK` | number | No | `5` | Maximum chunks to retrieve |
 | `maxInjectChars` | number | No | `2000` | Maximum characters for auto-injected context |
 
-### 3. Restart OpenClaw
+### 4. Restart OpenClaw
 
 ```bash
 openclaw restart
@@ -72,6 +82,7 @@ The plugin registers tools that the AI can use:
 
 - `ragflow_search` - Search knowledge base
 - `ragflow_list_datasets` - List available knowledge bases
+- `ragflow_health` - Check plugin health status
 
 ### CLI Commands
 
@@ -90,16 +101,19 @@ openclaw ragflow health
 
 When enabled (default), the plugin automatically searches for relevant knowledge before each AI conversation and injects it into context. The AI will automatically have access to relevant information without needing explicit tool calls.
 
-## Configuration Options
+## Changelog
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `apiUrl` | string | Required | RAGFlow server URL |
-| `apiKey` | string | Required | RAGFlow API key |
-| `datasetIds` | array | All datasets | Specific datasets to search |
-| `autoInject` | boolean | `true` | Auto-inject relevant context |
-| `similarityThreshold` | number | RAGFlow API default | Minimum similarity (0-1) |
-| `topK` | number | RAGFlow API default | Max chunks to retrieve |
+### v1.1.0 (2026-06-01)
+
+- **Bug Fix**: Fixed issue where long conversation history caused 0 character retrieval
+  - Query length is now limited to 500 characters to avoid overwhelming RAGFlow API
+- **Improved**: Added detailed debug logging for troubleshooting
+- **Improved**: Better handling of empty chunks and missing fields
+- **Improved**: More robust error handling with cooldown mechanism
+
+### v1.0.0 (Original)
+
+- Initial release by [@redredrrred](https://github.com/redredrrred/openclaw-ragflow)
 
 ## Troubleshooting
 
@@ -132,7 +146,7 @@ openclaw ragflow health
 
 ### No Results Returned
 
-- Lower `similarityThreshold` (e.g., `0.1` or `0.05`)
+- Lower `similarityThreshold` (e.g., `0.05`)
 - Increase `topK` (e.g., `10`)
 - Check dataset has documents uploaded
 - Verify documents have been parsed
@@ -148,3 +162,6 @@ MIT
 - [RAGFlow API Reference](https://ragflow.io/docs/dev/http_api_reference)
 - [OpenClaw Plugins](https://docs.openclaw.ai/tools/plugin)
 
+## Contributing
+
+Issues and pull requests are welcome! If you find any bugs or have feature requests, please open an issue.

@@ -685,26 +685,57 @@ const ragflowPlugin = {
         }
 
         try {
+          // Extract a concise query from the prompt
+          // Limit to last 500 chars to avoid overwhelming RAGFlow
+          const fullPrompt = event.prompt;
+          const query = fullPrompt.length > 500 
+            ? fullPrompt.slice(-500) 
+            : fullPrompt;
+          
+          api.logger.info(
+            `ragflow-knowledge: searching with query (${query.length} chars) from prompt (${fullPrompt.length} chars)`,
+          );
+
           // Search for relevant knowledge
           const chunks = await client.search({
-            question: event.prompt,
+            question: query,
             datasetIds: cfg.datasetIds,
             similarityThreshold: cfg.similarityThreshold,
             topK: cfg.topK,
           });
 
           // Skip if no relevant chunks found
-          if (chunks.length === 0) {
+          if (!chunks || chunks.length === 0) {
+            api.logger.info("ragflow-knowledge: no chunks found");
             return;
           }
+
+          api.logger.info(
+            `ragflow-knowledge: received ${chunks.length} chunks`,
+          );
 
           // Truncate content to fit within maxInjectChars
           let totalChars = 0;
           const truncatedChunks: string[] = [];
 
           for (const chunk of chunks) {
-            const chunkText = `[${chunk.document_keyword}] ${chunk.content}`;
-            if (totalChars + chunkText.length > cfg.maxInjectChars!) {
+            // Handle both possible field names for document reference
+            const docName = chunk.document_keyword || chunk.document_id || "Unknown";
+            const content = chunk.content || "";
+            
+            if (!content || !content.trim()) {
+              api.logger.warn("ragflow-knowledge: skipping chunk with empty content");
+              continue;
+            }
+            
+            const chunkText = `[${docName}] ${content}`;
+            const chunkLen = chunkText.length;
+            
+            api.logger.info(
+              `ragflow-knowledge: processing chunk ${truncatedChunks.length + 1}: ${chunkLen} chars`,
+            );
+
+            if (totalChars + chunkLen > cfg.maxInjectChars!) {
               // Only add a partial chunk if there's room
               const remaining = cfg.maxInjectChars! - totalChars;
               if (remaining > 100) {
@@ -712,14 +743,16 @@ const ragflowPlugin = {
                 truncatedChunks.push(
                   `${chunkText.slice(0, remaining)}... [truncated]`,
                 );
+                totalChars += chunkLen;
               }
               break;
             }
             truncatedChunks.push(chunkText);
-            totalChars += chunkText.length;
+            totalChars += chunkLen;
           }
 
           if (truncatedChunks.length === 0) {
+            api.logger.warn("ragflow-knowledge: no chunks to inject after processing");
             return;
           }
 

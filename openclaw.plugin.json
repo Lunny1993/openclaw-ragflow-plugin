@@ -1,9 +1,9 @@
 {
-  "id": "ragflow-knowledge",
+  "id": "openclaw-ragflow-plugin",
   "kind": "tool",
-  "name": "RAGFlow Knowledge Base",
+  "name": "openclaw-ragflow-plugin",
   "description": "Connect OpenClaw to RAGFlow knowledge bases for intelligent document retrieval and Q&A",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "uiHints": {
     "apiUrl": {
       "label": "RAGFlow API URL",
